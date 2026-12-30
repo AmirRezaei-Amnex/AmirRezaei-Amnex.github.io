@@ -228,4 +228,93 @@ function particles(){const mob=innerWidth<700,N=mob?14000:42000,R=Math.random,ca
   tx+=(nx-tx)*.05;ty+=(ny-ty)*.05;pts.rotation.y+=tx*.35*w;pts.rotation.x=ty*.25*w;
   r.render(sc,cam)})()}
 load().then(c=>{C=c;document.title=c.title;addEventListener("hashchange",route);route();document.fonts.load("600 100px U").finally(()=>{try{particles()}catch(e){console.error(e)}})});
-</script></body></html>
+</script><style>
+body[data-page=admin]{background:#141119!important;color:#ece6f4!important;font-size:15px!important}
+body[data-page=admin]>:is(header,#gl,#orb,#menu){display:none}
+#adm{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+#adm aside{background:#1d1926;padding:18px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+#adm aside small{display:block;color:#a99dbd;margin:16px 12px 4px}
+#adm button,#adm .b{font:inherit;cursor:pointer;border:1px solid #4a405c;background:none;color:#ece6f4;border-radius:99px;padding:6px 14px;text-decoration:none}
+#adm aside button{display:block;width:100%;text-align:left;border:0}
+#adm aside button.on,#adm .p{background:#cfbcff;color:#2a1759;border-color:#cfbcff}
+#adm :focus-visible{outline:2px solid #cfbcff}
+.a-w{padding:0 clamp(14px,4vw,40px) 60px;max-width:900px}.a-bar{position:sticky;top:0;background:#141119;padding:14px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;z-index:2}.a-bar span{flex:1;color:#cfbcff}
+.a-c{border:1px solid #3a3249;background:#1d1926;border-radius:16px;padding:16px;margin:10px 0;overflow-wrap:anywhere}.a-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.a-r>b{flex:1}
+#adm label{display:block;margin-top:12px;color:#cfc5df}#adm input,#adm textarea{border-radius:10px;background:#100d15;margin:4px 0}
+#adm input[type=checkbox]{display:inline;width:auto}#adm input[type=color]{height:44px;padding:4px}
+#adm li{opacity:1;translate:0}
+@media(max-width:700px){#adm{display:block}#adm aside{position:static;height:auto;display:flex;overflow-x:auto;padding:8px;white-space:nowrap}#adm aside small{display:none}#adm aside button{width:auto}}
+</style>
+<script>
+(()=>{
+const BASE={intro:"From Android systems and software experiments to refined digital interfaces, I turn curiosity into things that work, move and feel different.",first:"Amir",last:"Rezaei"};
+let D,saved,sec="Overview",q="",note="";
+const dirty=()=>D&&JSON.stringify(D)!==saved;
+addEventListener("beforeunload",e=>{if(dirty())e.preventDefault()});
+const GROUPS={Dashboard:["Overview"],"Website content":["Site identity","Homepage","Projects","Tutorials","Custom ROMs","KernelSU","Android APIs","Technologies","Links"],Customization:["Appearance"],Management:["Advanced editor","Backup","Visual guide"]};
+const one=v=>v.replace(/[|\n]/g," ").trim();
+const blocks=key=>({key,f:["Title","Summary","Body (one point or step per line)"],
+ parse:s=>s.split(/^# /m).filter(x=>x.trim()).map(b=>{const[h,...l]=b.trim().split("\n"),[t,...r]=h.split("|");return[t.trim(),r.join("|").trim(),l.join("\n")]}),
+ ser:a=>a.map(([t,s,b])=>`# ${one(t)} | ${one(s)}\n${b.replace(/^# /gm,"")}`).join("\n")});
+const rows=(key,f)=>({key,f,parse:s=>s.split("\n").filter(l=>l.includes("|")).map(l=>{const p=l.split("|");return f.map((_,i)=>(p[i]||"").trim())}),ser:a=>a.map(r=>r.map(one).join("|")).join("\n")});
+const LISTS={Projects:blocks("projects"),Tutorials:blocks("tutorials"),"Custom ROMs":blocks("roms"),KernelSU:blocks("ksu"),"Android APIs":blocks("apis"),
+ Technologies:rows("tech",["ID","Group","Name","Full name","Introduction","How it works","Used for","My workflow","Docs URL","Repository URL","Setup steps (separate with ;)","Commands (separate with ;)"]),
+ Links:rows("links",["Name","URL (https: or mailto:)"])};
+const btn=(p,t,fn,c)=>{const b=el("button",c||"",p,t);b.type="button";b.onclick=fn;return b};
+const field=(p,label,val,fn,type)=>{const l=el("label","",p,label),i=el(type?"input":"textarea","",l);if(type)i.type=type;else{i.rows=val.length>60?4:1;i.dir="auto"}i.value=val;i.oninput=()=>{fn(i.value);status()};return i};
+const status=()=>{const s=$("#a-st");if(s)s.textContent=dirty()?"Unsaved changes":note||(db?"All saved (Supabase)":"Local Storage mode: changes stay in this browser")};
+function ask(text,yes){const d=el("dialog","",document.body),b=el("div","",d);el("p","",b,text);btn(b,"Confirm",()=>{d.close();yes()},"pill");btn(b,"Cancel",()=>d.close(),"pill");d.onclose=()=>d.remove();d.showModal()}
+async function save(){if(!dirty())return;let err;const snap=JSON.stringify(D),data=JSON.parse(snap);$("#a-st").textContent="Saving…";
+ try{if(db)({error:err}=await db.from("site").upsert({id:1,data}));else localStorage.setItem("amnex3",snap)}catch(e){err=e}
+ if(err){note="Not saved: "+err.message}else{const old=JSON.parse(saved),keys=Object.keys(data).filter(k=>data[k]!==old[k]);saved=snap;C=data;document.title=data.title;note=db?"Saved to Supabase":"Saved in this browser only";
+  try{const log=JSON.parse(localStorage.getItem("amnex_log")||"[]");log.unshift(new Date().toLocaleString()+": "+keys.join(", "));localStorage.setItem("amnex_log",JSON.stringify(log.slice(0,8)))}catch(e){}}
+ draw()}
+function draw(){if(page!=="admin")return;main.textContent="";const root=el("div","",main);root.id="adm";const side=el("aside","",root);
+ for(const[g,list]of Object.entries(GROUPS)){el("small","",side,g);list.forEach(n=>btn(side,n,()=>{sec=n;q="";draw();scrollTo(0,0)},n===sec?"on":""))}
+ const w=el("div","a-w",root),bar=el("div","a-bar",w);el("span","",bar).id="a-st";
+ btn(bar,"Save changes",save,"p");btn(bar,"Discard changes",()=>dirty()&&ask("Discard all unsaved changes?",()=>{D=JSON.parse(saved);draw()}));el("a","b",bar,"View site").href="#home";
+ el("h2","",w,sec);(LISTS[sec]?list:VIEWS[sec])(w);status()}
+function list(w){const L=LISTS[sec],items=L.parse(D[L.key]||""),commit=()=>{D[L.key]=L.ser(items);draw()};
+ const title=r=>r[sec==="Technologies"?2:0];
+ const s=field(w,"Search",q,()=>{},"search"),box=el("div","",w);
+ const edit=(i,isNew)=>{const r=isNew?L.f.map(()=>""):[...items[i]];box.textContent="";const c=el("div","a-c",box);
+  L.f.forEach((n,k)=>field(c,n,r[k],v=>r[k]=v));const msg=el("p","",c);
+  btn(c,"Apply",()=>{if(!title(r).trim())return msg.textContent="Enter a name or title.";
+   if(sec==="Technologies"&&(!r[0].trim()||items.some((x,j)=>x[0]===r[0].trim()&&(isNew||j!==i))))return msg.textContent="Enter a unique ID.";
+   if(sec==="Links"&&!/^(https:|mailto:)/.test(r[1].trim()))return msg.textContent="The URL must start with https: or mailto:";
+   isNew?items.push(r):items[i]=r;commit()},"p");btn(c,"Cancel",draw)};
+ const show=()=>{box.textContent="";let n=0;items.forEach((r,i)=>{if(!r.join(" ").toLowerCase().includes(q.toLowerCase()))return;n++;
+  const c=el("div","a-c a-r",box);el("b","",c,title(r)).dir="auto";btn(c,"Edit / rename",()=>edit(i));
+  btn(c,"Duplicate",()=>{const x=[...r];if(sec==="Technologies"){let id=x[0]+"-copy";while(items.some(y=>y[0]===id))id+="-copy";x[0]=id}items.splice(i+1,0,x);commit()});
+  [["↑",-1],["↓",1]].forEach(([a,d])=>{const b=btn(c,a,()=>{[items[i],items[i+d]]=[items[i+d],items[i]];commit()});b.ariaLabel="Move "+(d<0?"up":"down");b.disabled=!items[i+d]||!!q});
+  btn(c,"Delete",()=>ask(`Delete “${title(r)}”?`,()=>{items.splice(i,1);commit()}))});
+  if(!n)el("p","a-c",box,q?"No matches. Clear the search.":"Nothing here yet. Add the first item.")};
+ s.oninput=()=>{q=s.value;show()};btn(w,"Add item",()=>edit(-1,true),"p");w.append(box);show()}
+const fields=(w,defs,after)=>defs.forEach(([k,l,t])=>field(w,l,String(D[k]??""),v=>{D[k]=v;after&&after()},t));
+function preview(w){const p=el("div","a-c",w),paint=()=>{p.textContent="";p.style.cssText=`background:${D.bg};color:${D.fg};font-size:${D.fs}px`;el("small","",p,D.toplabel);el("h2","",p,D.first+" "+D.last);el("b","",p,D.tagline);el("p","",p,D.intro);el("small","",p,D.cue).style.color=D.accent};paint();return paint}
+const VIEWS={
+ Overview:w=>{const g=el("div","a-c",w);Object.entries(LISTS).forEach(([n,L])=>{const r=el("p","a-r",g);el("b","",r,`${n}: ${L.parse(D[L.key]||"").length}`);btn(r,"Manage",()=>{sec=n;q="";draw()})});
+  const h=el("div","a-c",w);el("b","",h,"Recent saves in this browser");let log=[];try{log=JSON.parse(localStorage.getItem("amnex_log")||"[]")}catch(e){}(log.length?log:["No saves yet."]).forEach(x=>el("p","",h,x))},
+ "Site identity":w=>fields(w,[["title","Browser tab title"],["first","First name"],["last","Last name"],["toplabel","Small label above the name"],["about","About me"]]),
+ Homepage:w=>{let paint;fields(w,[["tagline","Tagline"],["intro","Introduction"],["cue","Scroll hint"],["t_tech","Technologies heading"],["t_explore","Explore heading"],["t_projects","Projects heading"],["t_links","Links heading"],["t_about","About heading"],["explore","Explore card text (tab | description, one per line)"]],()=>paint());
+  const c=el("div","a-c",w);el("b","",c,"Sections and order");const on=D.home.split(",").map(x=>x.trim()).filter(Boolean),set=a=>{D.home=a.join(", ");draw()};
+  [...on,...["tech","explore","links"].filter(x=>!on.includes(x))].forEach(k=>{const i=on.indexOf(k),r=el("p","a-r",c),b=el("b","",r),x=el("input","",b);x.type="checkbox";x.checked=i>=0;x.onchange=()=>set(x.checked?[...on,k]:on.filter(y=>y!==k));b.append(" "+k);
+   if(i>0)btn(r,"Move up",()=>{const a=[...on];[a[i-1],a[i]]=[a[i],a[i-1]];set(a)})});
+  el("p","",w,"Preview of the hero text");paint=preview(w)},
+ Appearance:w=>{let paint;fields(w,[["accent","Accent color (menu highlight)","color"],["bg","Background color","color"],["fg","Text color","color"],["fs","Text size (14–22)","number"],["bright","Particle brightness (0.2–2)","number"]],()=>paint());paint=preview(w);
+  fields(w,[["toolbox","Extra toolbox items (comma separated)"]])},
+ "Advanced editor":w=>{const t=field(w,"All site data as JSON",JSON.stringify(D,null,2),()=>{});t.rows=22;const m=el("p","",w);btn(w,"Apply JSON",()=>{try{D=check(JSON.parse(t.value));m.textContent="Applied. Select Save changes to keep it.";status()}catch(e){m.textContent="Not applied: "+e.message}},"p")},
+ Backup:w=>{btn(w,"Export JSON",()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:"application/json"}));a.download="amnex-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},"p");
+  const i=field(w,"Import a backup file","",()=>{},"file"),m=el("p","",w);i.accept=".json";i.oninput=null;i.onchange=async()=>{try{const x=check(JSON.parse(await i.files[0].text()));ask("Replace the current draft with this backup?",()=>{D=x;draw()})}catch(e){m.textContent="Not imported: "+e.message}}},
+ "Visual guide":w=>[["Edit the homepage",["Homepage","Change a field","Check preview","Save changes"]],["Add a project",["Projects","Add item","Fill fields, Apply","Save changes"]],["Rename an item",["Its section","Edit / rename","Change title, Apply","Save changes"]],["Delete an item",["Its section","Delete","Confirm","Save changes"]],["Edit a tutorial",["Tutorials","Edit / rename","One step per line","Save changes"]],["Change colors",["Appearance","Pick a color","Check preview","Save changes"]],["Manage links",["Links","Add or edit","https: address","Save changes"]]].forEach(([h,steps])=>{const c=el("div","a-c",w);el("b","",c,h);const r=el("div","a-r",c);steps.forEach((x,i)=>{if(i)el("span","",r,"→");el("span","b",r,`${i+1}. ${x}`)})})};
+function check(x){if(!x||typeof x!=="object"||Array.isArray(x))throw Error("this is not a site backup");for(const[k,v]of Object.entries(x))if(typeof v!=="string")throw Error(`"${k}" must be text`);return{...DEF,...BASE,...x}}
+admin=async function(){page="admin";document.body.dataset.page=page;document.body.style.cssText="";shape=3;main.textContent="";
+ if(db){const{data}=await db.auth.getSession();if(!data.session){const f=el("form","c",main),m=el("input","",f),p=el("input","",f),msg=el("p","");m.type="email";m.placeholder="Email";p.type="password";p.placeholder="Password";el("button","pill",f,"Sign in");f.append(msg);
+   f.onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email:m.value,password:p.value});error?msg.textContent=error.message:admin()};return}}
+ if(!dirty()){let x;if(db){const{data,error}=await db.from("site").select("data").eq("id",1).maybeSingle();if(error){main.textContent="Could not load your data: "+error.message+". Reload to try again.";return}x=data?.data}else x=await load();
+  D={...DEF,...BASE,...x};saved=JSON.stringify(D)}
+ draw();scrollTo(0,0)};
+if(location.hash==="#admin"&&C)route();
+})();
+</script>
+</body></html>
